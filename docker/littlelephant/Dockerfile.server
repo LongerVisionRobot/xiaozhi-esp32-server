@@ -1,0 +1,52 @@
+# Little Elephant — xiaozhi-server (Python) image
+# Ubuntu 26.04 LTS (same OS as the host): Python 3.14, ffmpeg 8, libopus.
+# Build from the repository root:
+#   docker build -f docker/littlelephant/Dockerfile.server -t littlelephant/xiaozhi-server:<git-sha> .
+
+ARG UBUNTU=ubuntu:26.04
+
+# ---------- builder: create the virtualenv ----------
+FROM ${UBUNTU} AS builder
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3 python3-venv python3-dev build-essential pkg-config ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DEFAULT_TIMEOUT=120
+RUN pip install --upgrade pip setuptools wheel
+# Upstream pins torch 2.2.2 / numpy 1.26.4, which have no Python 3.14 wheels.
+# Relax only those pins, at build time, so later upstream requirement changes still apply.
+# torch comes from the official CPU index (no CUDA libraries; SenseVoice runs fine on CPU).
+COPY main/xiaozhi-server/requirements.txt /tmp/requirements.upstream.txt
+RUN sed -E \
+        -e 's/^torch==.*/torch>=2.9/' \
+        -e 's/^torchaudio==.*/torchaudio>=2.9/' \
+        -e 's/^numpy==.*/numpy>=2.1/' \
+        -e 's/[[:space:]]+#.*$//' \
+        /tmp/requirements.upstream.txt > /tmp/requirements.txt && \
+    # Python 3.13+ removed the stdlib audioop module that pydub needs (audioop-lts restores it);
+    # chardet is needed by the Baidu ASR provider but is no longer listed upstream.
+    printf '\naudioop-lts\nchardet\n' >> /tmp/requirements.txt && \
+    pip install --extra-index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements.txt && \
+    pip freeze > /opt/venv/requirements.lock.txt
+
+# ---------- runtime ----------
+FROM ${UBUNTU}
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        python3 libopus0 ffmpeg ca-certificates tzdata locales && \
+    sed -i '/zh_CN.UTF-8/s/^# //' /etc/locale.gen && locale-gen zh_CN.UTF-8 en_US.UTF-8 && \
+    rm -rf /var/lib/apt/lists/*
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH=/opt/venv/bin:$PATH \
+    LANG=zh_CN.UTF-8 \
+    LC_ALL=zh_CN.UTF-8 \
+    PYTHONIOENCODING=utf-8 \
+    PYTHONUNBUFFERED=1
+WORKDIR /opt/xiaozhi-esp32-server
+COPY main/xiaozhi-server .
+CMD ["python", "app.py"]
