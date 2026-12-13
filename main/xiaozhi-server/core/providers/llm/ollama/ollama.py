@@ -27,6 +27,12 @@ class LLMProvider(LLMProviderBase):
             api_key=config.get("api_key") or "ollama",
         )
 
+        # Voice replies should not wait for a reasoning pass. Ollama's /v1 endpoint
+        # only honours reasoning_effort ("none" turns thinking off); set
+        # reasoning_effort to "default" in the model config to leave it alone.
+        effort = str(config.get("reasoning_effort") or "none").strip().lower()
+        self.extra_body = {} if effort in ("default", "keep") else {"reasoning_effort": effort}
+
         # 检查是否是qwen3模型
         self.is_qwen3 = self.model_name and self.model_name.lower().startswith("qwen3")
 
@@ -50,7 +56,8 @@ class LLMProvider(LLMProviderBase):
             dialogue = dialogue_copy
 
         responses = self.client.chat.completions.create(
-            model=self.model_name, messages=dialogue, stream=True
+            model=self.model_name, messages=dialogue, stream=True,
+            extra_body=self.extra_body,
         )
         is_active = True
         # 用于处理跨chunk的标签
@@ -120,6 +127,7 @@ class LLMProvider(LLMProviderBase):
             model=self.model_name,
             messages=dialogue,
             stream=True,
+            extra_body=self.extra_body,
             tools=functions,
         )
 
