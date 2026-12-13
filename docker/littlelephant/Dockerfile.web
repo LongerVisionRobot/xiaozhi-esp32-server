@@ -36,7 +36,7 @@ FROM ${UBUNTU}
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        openjdk-25-jre-headless nginx fontconfig fonts-dejavu-core tzdata ca-certificates && \
+        openjdk-25-jre-headless libharfbuzz0b nginx fontconfig fonts-dejavu-core tzdata ca-certificates && \
     rm -rf /var/lib/apt/lists/* && \
     mkdir -p /run/nginx /var/log/nginx /var/tmp/nginx
 COPY main/manager-web/public/generator/static/fonts/*.ttf /usr/share/fonts/truetype/xiaozhi/
