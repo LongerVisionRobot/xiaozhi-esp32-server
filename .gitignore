@@ -202,3 +202,4 @@ sherpa-onnx-kws-zipformer-wenetspeech-3.3M-2024-01-01.tar.bz2
 /backups/
 /.git-initial-*/
 main/xiaozhi-server/docker-compose_all.yml.bak-*
+/docker/littlelephant/ffmpeg/bin/

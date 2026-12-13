@@ -1,5 +1,6 @@
 # Little Elephant — xiaozhi-server (Python) image
-# Ubuntu 26.04 LTS (same OS as the host): Python 3.14, ffmpeg 8, libopus.
+# Ubuntu 26.04 LTS (same OS as the host): Python 3.14, ffmpeg 9.1 (audio-only, host-built).
+# First run docker/littlelephant/build-ffmpeg-audio.sh (puts ffmpeg/ffprobe in docker/littlelephant/ffmpeg/bin/).
 # Build from the repository root:
 #   docker build -f docker/littlelephant/Dockerfile.server -t littlelephant/xiaozhi-server:<git-sha> .
 
@@ -36,11 +37,19 @@ RUN sed -E \
 # ---------- runtime ----------
 FROM ${UBUNTU}
 ENV DEBIAN_FRONTEND=noninteractive
+# ffmpeg: an audio-only static ffmpeg 9.1 built on the host (same version as the host's ffmpeg),
+# see docker/littlelephant/build-ffmpeg-audio.sh. Only its few audio runtime libraries come from apt.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
-        python3 libopus0 ffmpeg ca-certificates tzdata locales && \
+        python3 ca-certificates tzdata locales \
+        libopus0 libmp3lame0 libmpg123-0t64 libvorbis0a libvorbisenc2 libogg0 libsoxr0 libgomp1 && \
     sed -i '/zh_CN.UTF-8/s/^# //' /etc/locale.gen && locale-gen zh_CN.UTF-8 en_US.UTF-8 && \
     rm -rf /var/lib/apt/lists/*
+COPY docker/littlelephant/ffmpeg/ /tmp/ffmpeg/
+RUN cd /tmp/ffmpeg && sha256sum -c SHA256SUMS && \
+    install -m 0755 bin/ffmpeg bin/ffprobe /usr/local/bin/ && cd / && rm -rf /tmp/ffmpeg && \
+    ffmpeg -hide_banner -version | head -1 && \
+    ! ldd /usr/local/bin/ffmpeg /usr/local/bin/ffprobe | grep 'not found'
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH=/opt/venv/bin:$PATH \
     LANG=zh_CN.UTF-8 \
