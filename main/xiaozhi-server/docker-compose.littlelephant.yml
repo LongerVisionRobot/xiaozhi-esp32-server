@@ -1,0 +1,83 @@
+# Little Elephant (小象) service stack — littlelephant.longervision.com
+# Images are built locally from docker/littlelephant/ (see Dockerfile.server / Dockerfile.web).
+# Secrets live in ./.env (git-ignored, chmod 600): MYSQL_ROOT_PASSWORD, REDIS_PASSWORD (may be empty), IMAGE_TAG.
+# Ports listen on 127.0.0.1 only; the host nginx terminates TLS and proxies:
+#   /xiaozhi/v1/ -> 18000 (WebSocket), /xiaozhi/ota/ and / -> 18002 (OTA + console)
+#
+#   docker compose -f docker-compose.littlelephant.yml up -d
+
+name: xiaozhi-server
+
+services:
+  xiaozhi-esp32-server:
+    image: littlelephant/xiaozhi-server:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    container_name: xiaozhi-esp32-server
+    depends_on:
+      - xiaozhi-esp32-server-db
+      - xiaozhi-esp32-server-redis
+    restart: always
+    ports:
+      - "127.0.0.1:18000:8000"   # WebSocket
+      - "127.0.0.1:18003:8003"   # HTTP (vision / MCP)
+    security_opt:
+      - seccomp:unconfined
+    environment:
+      - TZ=America/Vancouver
+    volumes:
+      - ./data:/opt/xiaozhi-esp32-server/data
+      - ./models/SenseVoiceSmall/model.pt:/opt/xiaozhi-esp32-server/models/SenseVoiceSmall/model.pt
+
+  xiaozhi-esp32-server-web:
+    image: littlelephant/xiaozhi-web:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    container_name: xiaozhi-esp32-server-web
+    restart: always
+    depends_on:
+      xiaozhi-esp32-server-db:
+        condition: service_healthy
+      xiaozhi-esp32-server-redis:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18002:8002"   # console + OTA
+    environment:
+      - TZ=America/Vancouver
+      - XIAOZHI_SHARED_MCP_BASE_URL=${XIAOZHI_SHARED_MCP_BASE_URL:-http://xiaozhi-esp32-server:8003}
+      - SPRING_DATASOURCE_DRUID_URL=jdbc:mysql://xiaozhi-esp32-server-db:3306/xiaozhi_esp32_server?useUnicode=true&characterEncoding=UTF-8&serverTimezone=America/Vancouver&nullCatalogMeansCurrent=true&connectTimeout=30000&socketTimeout=30000&autoReconnect=true&failOverReadOnly=false&maxReconnects=10
+      - SPRING_DATASOURCE_DRUID_USERNAME=root
+      - SPRING_DATASOURCE_DRUID_PASSWORD=${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      - SPRING_DATA_REDIS_HOST=xiaozhi-esp32-server-redis
+      - SPRING_DATA_REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - SPRING_DATA_REDIS_PORT=6379
+    volumes:
+      - ./uploadfile:/uploadfile
+
+  xiaozhi-esp32-server-db:
+    # pinned: MySQL 26.7.0 (the data directory was created by this version; MySQL cannot downgrade)
+    image: mysql@sha256:66aec17cd21a956029b83f083b813073859e8355dc1a00e55df6ba02f0e32345
+    container_name: xiaozhi-esp32-server-db
+    restart: always
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 45s
+      interval: 10s
+      retries: 10
+    expose:
+      - 3306
+    volumes:
+      - ./mysql/data:/var/lib/mysql
+    environment:
+      - TZ=America/Vancouver
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+      - MYSQL_DATABASE=xiaozhi_esp32_server
+      - MYSQL_INITDB_ARGS=--character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+
+  xiaozhi-esp32-server-redis:
+    image: redis:8.0
+    container_name: xiaozhi-esp32-server-redis
+    restart: always
+    expose:
+      - 6379
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

@@ -197,3 +197,8 @@ uploadfile
 main/digital-human/wakeword_runtime/models
 main/digital-human/wakeword_runtime/sherpa-onnx-kws-zipformer-wenetspeech-3.3M-2024-01-01
 sherpa-onnx-kws-zipformer-wenetspeech-3.3M-2024-01-01.tar.bz2
+
+# Little Elephant deployment (littlelephant.longervision.com)
+/backups/
+/.git-initial-*/
+main/xiaozhi-server/docker-compose_all.yml.bak-*
