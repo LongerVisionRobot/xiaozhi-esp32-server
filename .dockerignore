@@ -4,4 +4,12 @@ __pycache__
 .env
 Dockerfile
 tmp/
-data/
+data/# littlelephant deployment: runtime data and secrets live next to the code
+# in this checkout; never send them to the build context
+**/.env
+.git-initial-*
+backups/
+main/xiaozhi-server/data/
+main/xiaozhi-server/mysql/
+main/xiaozhi-server/uploadfile/
+main/xiaozhi-server/models/SenseVoiceSmall/model.pt
