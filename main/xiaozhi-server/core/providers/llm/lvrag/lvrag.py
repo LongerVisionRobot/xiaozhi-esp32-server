@@ -114,7 +114,7 @@ class LLMProvider(LLMProviderBase):
             # Second pass after a tool call (weather etc.): stay in the general path.
             yield from self._stream(dialogue, tools=functions, **self.c)
             return
-        q = _user_text(last)
+        q = self.persona.normalize(_user_text(last))
         route, payload = self.persona.decide(session_id, q)
         logger.bind(tag=TAG).info(f'LVRAG route={route} q={q[:40]}')
         if route == 'story':
@@ -127,7 +127,7 @@ class LLMProvider(LLMProviderBase):
         elif route == 'unavailable':
             yield self.persona.runtime['unavailable_reply'], None
         elif route == 'evidence':
-            turn = build_user_turn(self.persona.display_name, self.persona.release[1], payload['evidence'], q)
+            turn = build_user_turn(self.persona.display_name, self.persona.self_name, self.persona.release[1], payload['evidence'], q)
             msgs = self._as_dicts(dialogue)
             msgs[-1] = {'role': 'user', 'content': turn}
             yield from self._stream(msgs, tools=None, **self.b2)
