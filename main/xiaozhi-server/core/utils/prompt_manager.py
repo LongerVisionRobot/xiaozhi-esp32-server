@@ -155,7 +155,12 @@ class PromptManager:
             from core.utils.util import get_ip_info
 
             ip_info = get_ip_info(client_ip, self.logger)
-            city = ip_info.get("city", "未知位置")
+            # No IP geolocation: fall back to the agent's configured city.
+            city = (
+                ip_info.get("city")
+                or self.config.get("plugins", {}).get("get_weather", {}).get("default_location")
+                or "Vancouver"
+            )
             location = f"{city}"
 
             # 存入缓存
