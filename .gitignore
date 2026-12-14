@@ -206,3 +206,6 @@ main/xiaozhi-server/docker-compose_all.yml.bak-*
 
 # Local TTS model weights (downloaded, not tracked)
 /tts/
+
+# LVRAG persona bundles: knowledge assets, never committed
+main/xiaozhi-server/lvrag

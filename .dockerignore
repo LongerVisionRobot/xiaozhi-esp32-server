@@ -13,3 +13,4 @@ main/xiaozhi-server/data/
 main/xiaozhi-server/mysql/
 main/xiaozhi-server/uploadfile/
 main/xiaozhi-server/models/SenseVoiceSmall/model.pt
+main/xiaozhi-server/lvrag/

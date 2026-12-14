@@ -27,6 +27,8 @@ services:
     volumes:
       - ./data:/opt/xiaozhi-esp32-server/data
       - ./models/SenseVoiceSmall/model.pt:/opt/xiaozhi-esp32-server/models/SenseVoiceSmall/model.pt
+      # LVRAG persona bundles (tools/bundle_persona.py output), read-only
+      - ./lvrag:/opt/lvrag:ro
 
   # Local TTS (Kokoro-82M, Apache-2.0), CPU, reachable only on this compose
   # network as http://xiaozhi-kokoro-tts:8880/v1/audio/speech. Weights are
