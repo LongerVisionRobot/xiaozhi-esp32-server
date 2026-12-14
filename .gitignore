@@ -203,3 +203,6 @@ sherpa-onnx-kws-zipformer-wenetspeech-3.3M-2024-01-01.tar.bz2
 /.git-initial-*/
 main/xiaozhi-server/docker-compose_all.yml.bak-*
 /docker/littlelephant/ffmpeg/bin/
+
+# Local TTS model weights (downloaded, not tracked)
+/tts/

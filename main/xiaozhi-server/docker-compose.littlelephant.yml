@@ -15,6 +15,7 @@ services:
     depends_on:
       - xiaozhi-esp32-server-db
       - xiaozhi-esp32-server-redis
+      - xiaozhi-kokoro-tts
     restart: always
     ports:
       - "127.0.0.1:18000:8000"   # WebSocket
@@ -26,6 +27,18 @@ services:
     volumes:
       - ./data:/opt/xiaozhi-esp32-server/data
       - ./models/SenseVoiceSmall/model.pt:/opt/xiaozhi-esp32-server/models/SenseVoiceSmall/model.pt
+
+  # Local TTS (Kokoro-82M, Apache-2.0), CPU, reachable only on this compose
+  # network as http://xiaozhi-kokoro-tts:8880/v1/audio/speech. Weights are
+  # mounted read-only from ../../tts/kokoro/hf and never fetched at run time.
+  xiaozhi-kokoro-tts:
+    image: littlelephant/kokoro-tts:${IMAGE_TAG:?set IMAGE_TAG in .env}
+    container_name: xiaozhi-kokoro-tts
+    restart: always
+    environment:
+      - KOKORO_THREADS=8
+    volumes:
+      - ../../tts/kokoro/hf:/models:ro
 
   xiaozhi-esp32-server-web:
     image: littlelephant/xiaozhi-web:${IMAGE_TAG:?set IMAGE_TAG in .env}
