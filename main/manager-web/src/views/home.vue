@@ -79,7 +79,10 @@
                   <i :class="isCollapsed(g.name + '/' + sub.name) ? 'el-icon-arrow-right' : 'el-icon-arrow-down'"></i>
                   {{ sub.name }}<span class="agent-group-count">{{ sub.items.length }}</span>
                 </div>
-                <div v-show="!isCollapsed(g.name + '/' + sub.name)" class="device-list-container grouped">
+                <div v-if="!sub.items.length" v-show="!isCollapsed(g.name + '/' + sub.name)" class="agent-subgroup-empty">
+                  暂无智能体。新建智能体后，在角色配置里加标签「{{ g.name }}/{{ sub.name }}」即可放进这里。
+                </div>
+                <div v-else v-show="!isCollapsed(g.name + '/' + sub.name)" class="device-list-container grouped">
                   <DeviceItem v-for="item in sub.items" :key="item.agentId" :device="item" :feature-status="featureStatus"
                     @configure="goToRoleConfig" @deviceManage="handleDeviceManage" @delete="handleDeleteAgent"
                     @chat-history="handleShowChatHistory" />
@@ -200,10 +203,18 @@ export default {
     // 三层分类：一级（历史人物 / 二次元 …）→ 二级（春秋 / 战国 …）→ 智能体
     groupedDevices() {
       const TOP = ['历史人物', '二次元'];
-      const SUB = ['春秋', '战国', '三国', '唐诗', '宋词', '原创角色', '动漫', '游戏', '虚拟偶像'];
+      const SUB = ['春秋', '战国', '三国', '唐诗', '宋词', '神话传说', '日本经典', '原创角色', '授权IP'];
+      // 预留的空分类：没有智能体时也显示，提示以后往里加
+      const RESERVED = { '二次元': ['神话传说', '日本经典', '原创角色', '授权IP'] };
       const PEOPLE = ['孔子', '孙子', '老子', '庄子', '孟子', '关公', '诸葛亮', '李白', '杜甫', '白居易', '李商隐', '杜牧', '苏东坡', '李清照'];
       const rank = (list, x) => { const i = list.indexOf(x); return i < 0 ? list.length : i; };
       const tops = {};
+      if (!this.isSearching) {
+        for (const [top, subs] of Object.entries(RESERVED)) {
+          tops[top] = tops[top] || {};
+          for (const sub of subs) tops[top][sub] = tops[top][sub] || [];
+        }
+      }
       for (const d of this.devices) {
         const t = (d.tags || []).map(x => x.tagName || '').find(n => n.includes('/'));
         const [top, sub] = t ? t.split('/').map(x => x.trim()) : ['未分类', ''];
@@ -497,6 +508,7 @@ export default {
   margin-left: 8px; font-size: 12px; font-weight: 400; color: #979db1;
   background: #eef1fb; border-radius: 10px; padding: 1px 8px;
 }
+.agent-subgroup-empty { color: #979db1; font-size: 13px; padding: 10px 4px 6px; }
 .device-list-container.grouped { padding: 12px 0; gap: 24px; }
 .welcome {
   min-width: 900px;
