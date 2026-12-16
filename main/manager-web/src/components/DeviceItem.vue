@@ -1,11 +1,15 @@
 <template>
   <div class="device-item">
     <div style="display: flex;justify-content: space-between;">
-    <el-tooltip :content="device.agentName" placement="top" effect="light">
-      <div class="device-item-title">
-        {{ device.agentName }}
-      </div>
-    </el-tooltip>
+    <div class="agent-head">
+      <img v-if="avatarOk" :src="avatarUrl" class="agent-avatar" alt="" @error="avatarOk = false" />
+      <div v-else class="agent-avatar agent-seal" :style="{ background: sealColor }">{{ sealChar }}</div>
+      <el-tooltip :content="device.agentName" placement="top" effect="light">
+        <div class="device-item-title">
+          {{ device.agentName }}
+        </div>
+      </el-tooltip>
+    </div>
       <div>
         <img src="@/assets/home/delete.png" alt="" style="width: 18px;height: 18px;margin-right: 10px;"
           @click.stop="handleDelete" />
@@ -67,7 +71,7 @@ export default {
     }
   },
   data() {
-    return { switchValue: false }
+    return { switchValue: false, avatarOk: true }
   },
   computed: {
     formattedLastConnectedTime() {
@@ -88,6 +92,18 @@ export default {
       } else {
         return this.device.lastConnectedAt;
       }
+    },
+    // 头像：public/avatars/<智能体名>.jpg；没有图片时显示印章式首字
+    avatarUrl() {
+      return `${process.env.BASE_URL || '/'}avatars/${encodeURIComponent(this.device.agentName || '')}.jpg`;
+    },
+    sealChar() {
+      const n = this.device.agentName || '?';
+      return n === 'littlelephant' ? '象' : n.charAt(0).toUpperCase();
+    },
+    sealColor() {
+      const sub = (this.tags.find(t => t.includes('/')) || '').split('/')[1] || '';
+      return { 春秋: '#8c5a2b', 战国: '#6b4f8a', 三国: '#a83232', 唐诗: '#2f6f8f', 宋词: '#3f7d5a' }[sub] || '#5778ff';
     },
     tags() {
       if (!this.device.tags) return [];
@@ -117,6 +133,15 @@ export default {
 }
 </script>
 <style lang="scss" scoped>
+.agent-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.agent-avatar {
+  width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+  object-fit: cover; object-position: center top; background: #f3f0e8; border: 2px solid #e4e9fb;
+}
+.agent-seal {
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 24px; font-weight: 700; font-family: "KaiTi", "STKaiti", serif;
+}
 .device-item {
   width: 342px;
   border-radius: 20px;
