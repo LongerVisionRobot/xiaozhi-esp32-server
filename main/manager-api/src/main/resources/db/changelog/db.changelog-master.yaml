@@ -816,3 +816,10 @@ databaseChangeLog:
         - sqlFile:
             encoding: utf8
             path: classpath:db/changelog/littlelephant-202612141900.sql
+  - changeSet:
+      id: littlelephant-202612151800
+      author: littlelephant
+      changes:
+        - sqlFile:
+            encoding: utf8
+            path: classpath:db/changelog/littlelephant-202612151800.sql

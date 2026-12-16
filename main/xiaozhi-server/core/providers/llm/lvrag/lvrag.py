@@ -6,7 +6,8 @@
   unavailable -> release failed verification: fixed reply for on-topic questions (fail closed)
   general     -> inner Ollama model with tools and a guard prompt
 
-Model config keys (智控台): persona, bundle_dir (default /opt/lvrag), model_name, base_url,
+Model config keys (智控台): persona, bundle_dir (default /opt/lvrag; era folders such as
+/opt/lvrag/chunqiu since 2026-12-15), model_name, base_url,
 reasoning_effort (as for type ollama).  The persona comes from the agent's model config, which
 the manager binds to the device; nothing is derived from request headers.
 """
@@ -127,7 +128,8 @@ class LLMProvider(LLMProviderBase):
         elif route == 'unavailable':
             yield self.persona.runtime['unavailable_reply'], None
         elif route == 'evidence':
-            turn = build_user_turn(self.persona.display_name, self.persona.self_name, self.persona.release[1], payload['evidence'], q)
+            turn = build_user_turn(self.persona.display_name, self.persona.self_name, self.persona.release[1],
+                                   payload['evidence'], q, self.persona.evidence_label)
             msgs = self._as_dicts(dialogue)
             msgs[-1] = {'role': 'user', 'content': turn}
             yield from self._stream(msgs, tools=None, **self.b2)
