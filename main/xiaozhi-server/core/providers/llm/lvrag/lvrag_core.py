@@ -153,21 +153,29 @@ class Persona:
                 return s
         return None
 
-    def next_story(self, session_id):
+    POEM_ASK = re.compile(r'诗|词|赋|首|念|背|朗诵|读一段|原文')
+
+    def next_story(self, session_id, q=''):
+        """Rotate within one pool: own works (layer works) when a poem is asked for, else stories.
+        A pool that is empty falls back to the other one."""
         if not self.stories:
             return None
-        i = self._cursor.get(session_id, 0)
-        self._cursor[session_id] = i + 1
-        return self.stories[i % len(self.stories)]
+        poem = bool(self.POEM_ASK.search(q))
+        pool = [s for s in self.stories if (s.get('layer') == 'works') == poem] or self.stories
+        key = (session_id, 'works' if poem else 'story')
+        i = self._cursor.get(key, 0)
+        self._cursor[key] = i + 1
+        return pool[i % len(pool)]
 
     def recommend(self, session_id):
-        """Rotate suggestions independently of the story cursor."""
+        """Rotate suggestions independently of the story cursor; prefer stories over works."""
         if not self.stories:
             return None
+        pool = [s for s in self.stories if s.get('layer') != 'works'] or self.stories
         key = ('rec', session_id)
         i = self._cursor.get(key, 0)
         self._cursor[key] = i + 1
-        return self.stories[i % len(self.stories)]
+        return pool[i % len(pool)]
 
     # ---------- router ----------
     def decide(self, session_id, q):
@@ -180,7 +188,7 @@ class Persona:
         if story:
             return 'story', story
         if story_request:
-            s = self.next_story(session_id)
+            s = self.next_story(session_id, q)
             return ('story', s) if s else ('no_story', None)
         if self.release is None:
             return ('unavailable', self.release_error) if self.on_topic(q) else ('general', None)

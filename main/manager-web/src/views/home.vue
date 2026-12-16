@@ -54,8 +54,8 @@
             </div>
           </div>
         </div>
-        <div class="device-list-container">
-          <template v-if="isLoading">
+        <div v-if="isLoading" class="device-list-container">
+          <template>
             <div v-for="i in skeletonCount" :key="'skeleton-' + i" class="skeleton-item">
               <div class="skeleton-image"></div>
               <div class="skeleton-content">
@@ -65,11 +65,28 @@
             </div>
           </template>
 
-          <template v-else>
-            <DeviceItem v-for="(item, index) in devices" :key="index" :device="item" :feature-status="featureStatus" 
-              @configure="goToRoleConfig" @deviceManage="handleDeviceManage" @delete="handleDeleteAgent" 
-              @chat-history="handleShowChatHistory" />
-          </template>
+        </div>
+        <!-- 分类：标签“一级/二级”，例如“历史人物/唐诗”；没有这种标签的放进“未分类” -->
+        <div v-if="!isLoading" class="agent-groups">
+          <div v-for="g in groupedDevices" :key="g.name" class="agent-group">
+            <div class="agent-group-title" @click="toggleGroup(g.name)">
+              <i :class="isCollapsed(g.name) ? 'el-icon-arrow-right' : 'el-icon-arrow-down'"></i>
+              {{ g.name }}<span class="agent-group-count">{{ g.count }}</span>
+            </div>
+            <div v-show="!isCollapsed(g.name)">
+              <div v-for="sub in g.subs" :key="g.name + '/' + sub.name" class="agent-subgroup">
+                <div v-if="sub.name" class="agent-subgroup-title" @click="toggleGroup(g.name + '/' + sub.name)">
+                  <i :class="isCollapsed(g.name + '/' + sub.name) ? 'el-icon-arrow-right' : 'el-icon-arrow-down'"></i>
+                  {{ sub.name }}<span class="agent-group-count">{{ sub.items.length }}</span>
+                </div>
+                <div v-show="!isCollapsed(g.name + '/' + sub.name)" class="device-list-container grouped">
+                  <DeviceItem v-for="item in sub.items" :key="item.agentId" :device="item" :feature-status="featureStatus"
+                    @configure="goToRoleConfig" @deviceManage="handleDeviceManage" @delete="handleDeleteAgent"
+                    @chat-history="handleShowChatHistory" />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <AddWisdomBodyDialog :visible.sync="addDeviceDialogVisible" @confirm="handleWisdomBodyAdded" />
@@ -151,6 +168,7 @@ export default {
   components: { DeviceItem, AddWisdomBodyDialog, HeaderBar, VersionFooter, ChatHistoryDialog },
   data() {
     return {
+      collapsedGroups: JSON.parse(localStorage.getItem('agentGroupsCollapsed') || '{}'),
       addDeviceDialogVisible: false,
       devices: [],
       originalDevices: [],
@@ -179,6 +197,32 @@ export default {
   },
 
   computed: {
+    // 三层分类：一级（历史人物 / 二次元 …）→ 二级（春秋 / 战国 …）→ 智能体
+    groupedDevices() {
+      const TOP = ['历史人物', '二次元'];
+      const SUB = ['春秋', '战国', '三国', '唐诗', '宋词', '原创角色', '动漫', '游戏', '虚拟偶像'];
+      const PEOPLE = ['孔子', '孙子', '老子', '庄子', '孟子', '关公', '诸葛亮', '李白', '杜甫', '白居易', '李商隐', '杜牧', '苏东坡', '李清照'];
+      const rank = (list, x) => { const i = list.indexOf(x); return i < 0 ? list.length : i; };
+      const tops = {};
+      for (const d of this.devices) {
+        const t = (d.tags || []).map(x => x.tagName || '').find(n => n.includes('/'));
+        const [top, sub] = t ? t.split('/').map(x => x.trim()) : ['未分类', ''];
+        tops[top] = tops[top] || {};
+        (tops[top][sub] = tops[top][sub] || []).push(d);
+      }
+      return Object.keys(tops)
+        .sort((a, b) => rank(TOP, a) - rank(TOP, b) || a.localeCompare(b, 'zh'))
+        .map(top => {
+          const subs = Object.keys(tops[top])
+            .sort((a, b) => rank(SUB, a) - rank(SUB, b) || a.localeCompare(b, 'zh'))
+            .map(sub => ({
+              name: sub,
+              items: tops[top][sub].slice().sort((a, b) =>
+                rank(PEOPLE, a.agentName) - rank(PEOPLE, b.agentName) || (a.agentName || '').localeCompare(b.agentName || '', 'zh')),
+            }));
+          return { name: top, subs, count: subs.reduce((n, s) => n + s.items.length, 0) };
+        });
+    },
     ...mapState({
       userInfo: (state) => state.userInfo,
     }),
@@ -195,6 +239,13 @@ export default {
   },
 
   methods: {
+    isCollapsed(key) {
+      return !!this.collapsedGroups[key];
+    },
+    toggleGroup(key) {
+      this.$set(this.collapsedGroups, key, !this.collapsedGroups[key]);
+      localStorage.setItem('agentGroupsCollapsed', JSON.stringify(this.collapsedGroups));
+    },
     // 加载功能状态
     async loadFeatureStatus() {
       await featureManager.waitForInitialization();
@@ -432,6 +483,21 @@ export default {
 </script>
 
 <style scoped>
+.agent-groups { padding: 10px 0 30px; }
+.agent-group { margin-top: 18px; }
+.agent-group-title {
+  font-size: 20px; font-weight: 700; color: #3d4566; cursor: pointer; user-select: none;
+  padding: 8px 4px; border-bottom: 2px solid #e4e9fb;
+}
+.agent-subgroup { margin-left: 18px; }
+.agent-subgroup-title {
+  font-size: 16px; font-weight: 600; color: #5778ff; cursor: pointer; user-select: none; padding: 14px 4px 2px;
+}
+.agent-group-count {
+  margin-left: 8px; font-size: 12px; font-weight: 400; color: #979db1;
+  background: #eef1fb; border-radius: 10px; padding: 1px 8px;
+}
+.device-list-container.grouped { padding: 12px 0; gap: 24px; }
 .welcome {
   min-width: 900px;
   min-height: 506px;
