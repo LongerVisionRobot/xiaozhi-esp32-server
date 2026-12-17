@@ -25,6 +25,7 @@
 | 浦岛太郎 | [Urashima Taro Returning on the Turtle LACMA M.84.31.349.jpg](https://commons.wikimedia.org/wiki/File:Urashima_Taro_Returning_on_the_Turtle_LACMA_M.84.31.349.jpg) | 月冈芳年 1882 年，洛杉矶郡立美术馆，Public domain |
 | 金太郎 | [Utamaro Yama-uba and Kintaro 3.jpg](https://commons.wikimedia.org/wiki/File:Utamaro_Yama-uba_and_Kintaro_3.jpg) | 喜多川歌麿 1796 年《山姥与金太郎》，Public domain |
 | 一寸法师 | [Buddha's crystal and other fairy stories (1908) (14781913091).jpg](https://commons.wikimedia.org/wiki/File:Buddha's_crystal_and_other_fairy_stories_(1908)_(14781913091).jpg) | 1908 年出版的童话书插图（Internet Archive，No known copyright restrictions）；画师姓名不详，是这批图里年代最近的一张，以后找到更早的版本可以替换 |
+| littlelephant（小象） | 原创，见 `docs/brand/` | LongerVision 自有设计（2026-12-16），不基于第三方图形 |
 
 已撤下：李商隐（Li Shangyin.jpg 只注明取自一个网站，原画作者和年代不明，来历不够清楚）。
 来历较弱、但从画风看是古代木刻的：杜甫、杜牧、诸葛亮（Commons 只标 PD-old，没有写出处）；以后找到出处更清楚的版本再换。

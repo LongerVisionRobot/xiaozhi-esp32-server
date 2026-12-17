@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <circle cx="128" cy="128" r="124" fill="#1E6FD9"/>
+  <g transform="translate(-16 0)">
+  <!-- body/head side profile facing right -->
+  <path d="M70 176 C58 150 60 104 96 84 C126 68 166 74 182 104 C190 120 190 140 184 156
+           C182 166 186 176 196 180 C206 184 212 178 214 170 L222 172 C220 190 204 198 188 194
+           C172 190 166 178 166 168 L164 176 L148 176 L146 160 C136 164 120 164 110 160 L108 176 L92 176 L90 162 C82 168 76 174 70 176 Z" fill="#fff"/>
+  <!-- ear -->
+  <path d="M104 96 C86 104 84 136 102 146 C118 154 132 140 130 122 C128 106 118 92 104 96 Z" fill="#CFE2FB"/>
+  <circle cx="160" cy="108" r="6" fill="#1E6FD9"/>
+  <!-- sound waves from trunk tip -->
+  <path d="M226 150 a14 14 0 0 1 0 26" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" transform="translate(4 -8)"/>
+  <path d="M236 138 a26 26 0 0 1 0 50" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".7" transform="translate(-4 -8)"/>
+  </g>
+</svg>
