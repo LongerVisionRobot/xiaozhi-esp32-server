@@ -96,7 +96,7 @@ export default {
     // 头像：public/avatars/<智能体名>.jpg；没有图片时显示印章式首字
     avatarUrl() {
       // ?v= 换掉旧版缓存：旧版里缺图时服务器回的是网页，浏览器可能把它缓存成了这个地址的内容
-      return `${process.env.BASE_URL || '/'}avatars/${encodeURIComponent(this.device.agentName || '')}.jpg?v=20261216b`;
+      return `${process.env.BASE_URL || '/'}avatars/${encodeURIComponent(this.device.agentName || '')}.jpg?v=20261216c`;
     },
     sealChar() {
       const n = this.device.agentName || '?';
